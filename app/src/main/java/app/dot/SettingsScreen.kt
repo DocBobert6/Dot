@@ -2,6 +2,7 @@ package app.dot
 
 import android.content.Context
 import android.os.Vibrator
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -174,6 +175,7 @@ fun SettingsScreen(
         }
     }
 
+    FaceplateBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -187,8 +189,8 @@ fun SettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Settings", style = MaterialTheme.typography.headlineLarge)
-            TextButton(onClick = onBack) { Text("Back") }
+            DotMatrixText("SETTINGS", dotSize = 4.dp)
+            ChunkyButton(onClick = onBack, dark = false) { Text("Back") }
         }
 
         // -- Display -------------------------------------------------
@@ -337,7 +339,7 @@ fun SettingsScreen(
                 .padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(
+            ChunkyButton(
                 onClick = {
                     // Reset restores exactly the defaults map, then
                     // re-reads every field from the store into the
@@ -369,7 +371,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Fetch cover art")
-            Switch(
+            EraSwitch(
                 checked = coverArtEnabled,
                 onCheckedChange = { enabled ->
                     coverArtEnabled = enabled
@@ -384,7 +386,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Fetch over mobile data")
-            Switch(
+            EraSwitch(
                 checked = coverArtMobileData,
                 onCheckedChange = { enabled ->
                     coverArtMobileData = enabled
@@ -436,7 +438,7 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
         Spacer(Modifier.height(8.dp))
-        Button(
+        ChunkyButton(
             onClick = {
                 refreshScope.launch {
                     notice = coverRepository.refreshIndex(manual = true)
@@ -467,7 +469,7 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Button(onClick = { defaultEditorOpen = true }) {
+            ChunkyButton(onClick = { defaultEditorOpen = true }) {
                 Text("Edit default layout")
             }
             OutlinedButton(
@@ -490,7 +492,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Saved states")
-            Button(
+            ChunkyButton(
                 onClick = {
                     notice = if (clearSavedStates(filesDir)) {
                         "Saved states cleared"
@@ -592,7 +594,7 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState()),
             )
             Spacer(Modifier.height(8.dp))
-            Button(
+            ChunkyButton(
                 onClick = {
                     notice = GlFailureReport.export(context, filesDir, failure)
                 },
@@ -613,7 +615,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Benchmark")
-            Button(onClick = onOpenDeveloper) { Text("Open") }
+            ChunkyButton(onClick = onOpenDeveloper) { Text("Open") }
         }
         Spacer(Modifier.height(8.dp))
         Row(
@@ -622,7 +624,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Import trace")
-            Button(onClick = onOpenTrace) { Text("Open") }
+            ChunkyButton(onClick = onOpenTrace) { Text("Open") }
         }
         Spacer(Modifier.height(8.dp))
         ToggleRow(
@@ -728,7 +730,7 @@ fun SettingsScreen(
             fontFamily = FontFamily.Monospace,
         )
         Spacer(Modifier.height(8.dp))
-        Button(onClick = onOpenLicences) { Text("Licences") }
+        ChunkyButton(onClick = onOpenLicences) { Text("Licences") }
 
         // -- Notice ------------------------------------------------------
         if (notice != null) {
@@ -736,7 +738,8 @@ fun SettingsScreen(
             Text(notice ?: "")
         }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onBack) { Text("Back") }
+        ChunkyButton(onClick = onBack) { Text("Back") }
+    }
     }
 
     // The default-layout editor overlays Settings. Done compares the
@@ -866,7 +869,7 @@ private fun ProbeButton(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Button(onClick = onFire) { Text(label) }
+        ChunkyButton(onClick = onFire) { Text(label) }
         Text(outcomeWord(outcome))
     }
 }
@@ -882,11 +885,22 @@ private fun outcomeWord(outcome: HapticOutcome?): String = when (outcome) {
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(
-        title,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
-    )
+    Column(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)) {
+        Text(
+            title.uppercase(),
+            style = MaterialTheme.typography.titleMedium,
+            color = DotSkin.TextOnSilver,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+            letterSpacing = 1.5.sp,
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(DotSkin.Groove),
+        )
+    }
 }
 
 @Composable
@@ -894,6 +908,7 @@ internal fun HelpText(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall,
+        color = DotSkin.TextMutedOnSilver,
         modifier = Modifier.padding(bottom = 8.dp),
     )
 }
@@ -910,7 +925,7 @@ private fun ToggleRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label)
-        Switch(checked = checked, onCheckedChange = onChange)
+        EraSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 
@@ -930,7 +945,7 @@ private fun SliderRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label)
-            Text(valueText)
+            Text(valueText, fontFamily = FontFamily.Monospace)
         }
         Slider(
             value = value.toFloat(),
@@ -955,9 +970,9 @@ private fun ChoiceRow(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, text) in options) {
                 if (value == selected) {
-                    Button(onClick = { onSelect(value) }) { Text(text) }
+                    ChunkyButton(onClick = { onSelect(value) }) { Text(text) }
                 } else {
-                    OutlinedButton(onClick = { onSelect(value) }) { Text(text) }
+                    ChunkyButton(onClick = { onSelect(value) }, dark = false) { Text(text) }
                 }
             }
         }
@@ -982,9 +997,9 @@ private fun ChoiceFlowRow(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for ((value, text) in options) {
                 if (value == selected) {
-                    Button(onClick = { onSelect(value) }) { Text(text) }
+                    ChunkyButton(onClick = { onSelect(value) }) { Text(text) }
                 } else {
-                    OutlinedButton(onClick = { onSelect(value) }) { Text(text) }
+                    ChunkyButton(onClick = { onSelect(value) }, dark = false) { Text(text) }
                 }
             }
         }

@@ -115,8 +115,8 @@ object LayoutStore {
         return ControlLayout(
             controls = mapOf(
                 "dpad" to spec(88f, 575f, 144),
-                "a" to spec(352f, 575f, 64),
-                "b" to spec(282f, 575f, 64),
+                "a" to spec(352f, 545f, 64),
+                "b" to spec(282f, 605f, 64),
                 "start" to spec(150f, 880f, 64),
                 "select" to spec(216f, 880f, 64),
                 "rw" to spec(268f, 880f, 48),

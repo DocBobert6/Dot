@@ -412,20 +412,20 @@ fun GameScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(DotSkin.Charcoal)
+                    .background(DotSkin.Faceplate)
                     .padding(24.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     "The game could not start.",
-                    color = Color.White,
+                    color = DotSkin.TextOnSilver,
                     fontSize = 18.sp,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text(s.message, color = DotSkin.TextMuted, fontSize = 14.sp)
+                Text(s.message, color = DotSkin.TextMutedOnSilver, fontSize = 14.sp)
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = onExit) { Text("Back to library") }
+                ChunkyButton(onClick = onExit) { Text("Back to library") }
             }
             return
         }
@@ -458,14 +458,14 @@ fun GameScreen(
                 fontSize = 18.sp,
             )
             Spacer(Modifier.height(12.dp))
-            Text(glErr, color = DotSkin.TextMuted, fontSize = 14.sp)
+            Text(glErr, color = DotSkin.TextMutedOnSilver, fontSize = 14.sp)
             Spacer(Modifier.height(24.dp))
             // Shown ONLY when a report is actually recorded: a
             // view-creation failure shows this screen too and may
             // have no GL failure on file, so the button is hidden
             // then, never a dead button (§10).
             if (glFailure != null) {
-                Button(
+                ChunkyButton(
                     onClick = {
                         exportMessage = GlFailureReport.export(
                             context, context.filesDir, glFailure,
@@ -475,13 +475,13 @@ fun GameScreen(
                 Spacer(Modifier.height(12.dp))
             }
             if (exportMessage != null) {
-                Text(exportMessage ?: "", color = DotSkin.TextMuted, fontSize = 14.sp)
+                Text(exportMessage ?: "", color = DotSkin.TextMutedOnSilver, fontSize = 14.sp)
                 LaunchedEffect(exportMessage) {
                     delay(3000)
                     exportMessage = null
                 }
             }
-            Button(onClick = onExit) { Text("Back to library") }
+            ChunkyButton(onClick = onExit) { Text("Back to library") }
         }
         return
     }
@@ -489,24 +489,49 @@ fun GameScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(DotSkin.Charcoal),
+            .background(DotSkin.Faceplate),
     ) {
         val landscape = maxWidth > maxHeight
-        if (landscape) {
-            GameArea(
-                glView = glView,
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(10f / 9f),
-            )
-        } else {
-            GameArea(
-                glView = glView,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(10f / 9f),
+        // The dot-matrix bezel: charcoal frame around the game
+        // with a dot strip and the power-light status lamp along
+        // its bottom edge, on the silver faceplate.
+        Box(
+            modifier = if (landscape) {
+                Modifier.fillMaxHeight().aspectRatio(10f / 9f)
+            } else {
+                Modifier.fillMaxWidth().aspectRatio(10f / 9f)
+            }
+                .background(DotSkin.Charcoal)
+                .padding(10.dp),
+        ) {
+            GameArea(glView = glView, modifier = Modifier.fillMaxSize())
+        }
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(
+                    start = 14.dp,
+                    top = if (landscape) {
+                        maxHeight - 34.dp
+                    } else {
+                        maxWidth * 0.9f - 34.dp
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PowerLight(rememberPowerLampState(gameRunning = true))
+            Spacer(Modifier.width(8.dp))
+            DotMatrixText(
+                "DOT",
+                dotSize = 2.dp,
+                color = DotSkin.SilverBright,
             )
         }
+        SpeakerGrille(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 14.dp, bottom = 14.dp),
+        )
         // The touch controls float over the whole screen at their
         // layout fractions (SHELL-SPEC §3/§4); the layer itself
         // takes no touches, only the controls do.
@@ -609,13 +634,17 @@ fun GameScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(DotSkin.Charcoal)
+                    .background(DotSkin.Faceplate)
                     .alpha(bootAlpha),
                 contentAlignment = Alignment.Center,
             ) {
-                DotMatrixMark(
-                    modifier = Modifier.size(220.dp, 90.dp),
-                )
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    DotMatrixMark(
+                        modifier = Modifier.size(220.dp, 90.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    PowerLight(rememberPowerLampState(gameRunning = true))
+                }
             }
         }
     }
@@ -767,29 +796,23 @@ private fun PauseMenu(
     onExit: () -> Unit,
 ) {
     AlertDialog(
+        containerColor = DotSkin.FaceplateLight,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         onDismissRequest = onResume,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(entry.title)
-                Spacer(Modifier.width(8.dp))
-                // The power light: the only green in the app.
-                PowerLight()
+                Text(entry.title, color = DotSkin.TextOnSilver)
+                Spacer(Modifier.width(10.dp))
+                // The power-light status lamp (game loaded).
+                PowerLight(rememberPowerLampState(gameRunning = true))
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onResume, modifier = Modifier.fillMaxWidth()) {
-                    Text("Resume")
-                }
-                TextButton(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
-                    Text("Save to slot")
-                }
-                TextButton(onClick = onLoad, modifier = Modifier.fillMaxWidth()) {
-                    Text("Load from slot")
-                }
-                TextButton(onClick = onMoveControls, modifier = Modifier.fillMaxWidth()) {
-                    Text("Move controls")
-                }
+                MenuRowButton("Resume", onClick = onResume, modifier = Modifier.fillMaxWidth())
+                MenuRowButton("Save to slot", onClick = onSave, modifier = Modifier.fillMaxWidth())
+                MenuRowButton("Load from slot", onClick = onLoad, modifier = Modifier.fillMaxWidth())
+                MenuRowButton("Move controls", onClick = onMoveControls, modifier = Modifier.fillMaxWidth())
                 // Start is enabled only when no capture is running
                 // (§7.2): exporting while one runs would hand over
                 // the previous capture while the new one records.
@@ -806,12 +829,8 @@ private fun PauseMenu(
                         },
                     )
                 }
-                TextButton(onClick = onReport, modifier = Modifier.fillMaxWidth()) {
-                    Text("Report picture problem")
-                }
-                TextButton(onClick = onExit, modifier = Modifier.fillMaxWidth()) {
-                    Text("Exit to library")
-                }
+                MenuRowButton("Report picture problem", onClick = onReport, modifier = Modifier.fillMaxWidth())
+                MenuRowButton("Exit to library", onClick = onExit, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {},
@@ -827,8 +846,10 @@ private fun SlotPicker(
 ) {
     val title = if (mode == PickerMode.Save) "Save to slot" else "Load from slot"
     AlertDialog(
+        containerColor = DotSkin.FaceplateLight,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(title, color = DotSkin.TextOnSilver) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (mode == PickerMode.Load && session.hasAutoState()) {

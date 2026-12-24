@@ -13,6 +13,7 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -495,19 +496,23 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DotTheme(content: @Composable () -> Unit) {
     MaterialTheme(
+        // Silver dominant (Phase 1.8 complete reskin): the
+        // faceplate is the background and surface, ink is the
+        // text, charcoal is contrast only. Silver only for v1.
         colorScheme = lightColorScheme(
-            primary = DotSkin.Silver,
-            onPrimary = DotSkin.TextOnSilver,
-            primaryContainer = DotSkin.SilverLight,
+            primary = DotSkin.ControlDark,
+            onPrimary = DotSkin.TextWhite,
+            primaryContainer = DotSkin.FaceplateShade,
             onPrimaryContainer = DotSkin.TextOnSilver,
             secondary = DotSkin.Steel,
             onSecondary = DotSkin.TextOnSilver,
-            background = DotSkin.Charcoal,
-            onBackground = DotSkin.TextWhite,
-            surface = DotSkin.CharcoalDeep,
-            onSurface = DotSkin.TextWhite,
-            surfaceVariant = DotSkin.ControlDark,
-            onSurfaceVariant = DotSkin.TextMuted,
+            background = DotSkin.Faceplate,
+            onBackground = DotSkin.TextOnSilver,
+            surface = DotSkin.FaceplateLight,
+            onSurface = DotSkin.TextOnSilver,
+            surfaceVariant = DotSkin.FaceplateShade,
+            onSurfaceVariant = DotSkin.TextMutedOnSilver,
+            outline = DotSkin.Groove,
         ),
         content = content,
     )
@@ -557,6 +562,7 @@ private fun LibraryScreen(
     var removeEntry by remember { mutableStateOf<LibraryEntry?>(null) }
     var renameText by remember { mutableStateOf("") }
 
+    FaceplateBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -565,17 +571,20 @@ private fun LibraryScreen(
         verticalArrangement = Arrangement.Top,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Dot", style = MaterialTheme.typography.headlineLarge)
-            Spacer(Modifier.width(10.dp))
-            // The power light: the only green in the app.
-            PowerLight()
+            DotMatrixText("DOT", dotSize = 5.dp)
+            Spacer(Modifier.width(14.dp))
+            // The power-light status lamp: red standby here (no
+            // game loaded), teal while charging.
+            PowerLight(rememberPowerLampState(gameRunning = false))
         }
+        Spacer(Modifier.height(8.dp))
         Text(
             "Original Game Boy, remastered",
             style = MaterialTheme.typography.bodyMedium,
+            color = DotSkin.TextMutedOnSilver,
         )
         Spacer(Modifier.height(24.dp))
-        Button(onClick = onAddGame) { Text("Add game") }
+        ChunkyButton(onClick = onAddGame) { Text("Add game") }
         if (message != null) {
             Spacer(Modifier.height(16.dp))
             Text(message)
@@ -633,8 +642,13 @@ private fun LibraryScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(DotSkin.Silver)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(DotSkin.FaceplateLight)
+                            .border(
+                                1.dp,
+                                DotSkin.Groove,
+                                RoundedCornerShape(14.dp),
+                            )
                             .combinedClickable(
                                 onClick = { onOpenGame(entry) },
                                 onLongClick = { menuEntry = entry },
@@ -650,9 +664,28 @@ private fun LibraryScreen(
                                     .alpha(0.35f),
                             )
                         }
+                        // DMG cart grip ridges along the top edge.
+                        Row(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            repeat(9) {
+                                Box(
+                                    Modifier
+                                        .size(4.dp, 10.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(DotSkin.FaceplateShade),
+                                )
+                            }
+                        }
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(10.dp),
+                            modifier = Modifier.padding(
+                                start = 10.dp, end = 10.dp,
+                                top = 18.dp, bottom = 10.dp,
+                            ),
                         ) {
                             CoverThumb(entry, coverRepository)
                             Spacer(Modifier.width(12.dp))
@@ -676,9 +709,12 @@ private fun LibraryScreen(
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onSettings) { Text("Settings") }
-            Button(onClick = onLicences) { Text("Licences") }
+            ChunkyButton(onClick = onSettings) { Text("Settings") }
+            ChunkyButton(onClick = onLicences, dark = false) {
+                Text("Licences")
+            }
         }
+    }
     }
 
     // Long-press menu (§12.2): Rename, Move controls, Remove, and
@@ -694,6 +730,8 @@ private fun LibraryScreen(
         val coverState = coverRepository.states[entry.sha256]
         val hasCustom = coverRepository.hasCustomCover(entry.sha256)
         AlertDialog(
+            containerColor = DotSkin.FaceplateLight,
+            shape = RoundedCornerShape(18.dp),
             onDismissRequest = { menuEntry = null },
             title = { Text(displayName) },
             text = {
@@ -753,6 +791,8 @@ private fun LibraryScreen(
 
     renameEntry?.let { entry ->
         AlertDialog(
+            containerColor = DotSkin.FaceplateLight,
+            shape = RoundedCornerShape(18.dp),
             onDismissRequest = { renameEntry = null },
             title = { Text("Rename") },
             text = {
@@ -784,6 +824,8 @@ private fun LibraryScreen(
             coverRepository,
         )
         AlertDialog(
+            containerColor = DotSkin.FaceplateLight,
+            shape = RoundedCornerShape(18.dp),
             onDismissRequest = { removeEntry = null },
             title = { Text("Remove $displayName?") },
             text = {
@@ -830,7 +872,7 @@ private fun CoverThumb(
     Box(
         modifier = Modifier
             .size(64.dp)
-            .background(DotSkin.CharcoalDeep),
+            .background(DotSkin.FaceplateShade),
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
@@ -843,7 +885,7 @@ private fun CoverThumb(
         } else {
             Text(
                 text = entry.title.firstOrNull()?.toString() ?: "?",
-                color = DotSkin.TextWhite,
+                color = DotSkin.TextOnSilver,
                 style = MaterialTheme.typography.titleLarge,
             )
         }
@@ -854,6 +896,7 @@ private fun CoverThumb(
 private fun LicencesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val notice = rememberNotice(context)
+    FaceplateBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -861,7 +904,7 @@ private fun LicencesScreen(onBack: () -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        Text("Licences", style = MaterialTheme.typography.headlineLarge)
+        DotMatrixText("LICENCES", dotSize = 4.dp)
         Spacer(Modifier.height(16.dp))
         Text(
             text = notice,
@@ -870,7 +913,8 @@ private fun LicencesScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState()),
         )
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onBack) { Text("Back") }
+        ChunkyButton(onClick = onBack) { Text("Back") }
+    }
     }
 }
 
@@ -880,6 +924,7 @@ private fun TraceScreen(
     onClear: () -> Unit,
     onBack: () -> Unit,
 ) {
+    FaceplateBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -887,7 +932,7 @@ private fun TraceScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        Text("Import trace", style = MaterialTheme.typography.headlineLarge)
+        DotMatrixText("IMPORT TRACE", dotSize = 4.dp)
         Spacer(Modifier.height(8.dp))
         Text(
             "A timestamped log of every Add game step — kept for " +
@@ -903,9 +948,12 @@ private fun TraceScreen(
         )
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onClear) { Text("Clear trace") }
-            Button(onClick = onBack) { Text("Back") }
+            ChunkyButton(onClick = onClear, dark = false) {
+                Text("Clear trace")
+            }
+            ChunkyButton(onClick = onBack) { Text("Back") }
         }
+    }
     }
 }
 

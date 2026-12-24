@@ -397,7 +397,7 @@ private fun CrossCanvas(activeDirs: Int, modifier: Modifier = Modifier) {
         val s = size.minDimension
         val arm = s * 0.36f
         val r = s * 0.10f
-        val well = DotSkin.Silver
+        val well = DotSkin.FaceplateShade
         val armRest = DotSkin.CharcoalDeep
         val armLit = DotSkin.SilverBright
         fun armColor(bit: Int) = if (activeDirs and bit != 0) armLit else armRest

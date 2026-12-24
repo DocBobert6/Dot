@@ -76,6 +76,7 @@ fun DeveloperScreen(
         }
     }
 
+    FaceplateBackground {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -89,8 +90,8 @@ fun DeveloperScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Developer", style = MaterialTheme.typography.headlineLarge)
-            TextButton(onClick = onBack) { Text("Back") }
+            DotMatrixText("DEVELOPER", dotSize = 4.dp)
+            ChunkyButton(onClick = onBack, dark = false) { Text("Back") }
         }
 
         // -- Live rolling readout ------------------------------------
@@ -127,7 +128,7 @@ fun DeveloperScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Start is enabled only when no capture is running (§7.2).
-            Button(
+            ChunkyButton(
                 onClick = {
                     // Armed with no game: the session retargets it
                     // at the game when one launches.
@@ -147,7 +148,7 @@ fun DeveloperScreen(
                     },
                 )
             }
-            Button(
+            ChunkyButton(
                 onClick = {
                     notice = when (val outcome = Benchmark.stopCapture()) {
                         is Benchmark.StopOutcome.Kept -> {
@@ -210,7 +211,7 @@ fun DeveloperScreen(
             // AND no capture is running — exporting while one runs
             // would hand over the previous capture while the new
             // one is still recording (§7.2).
-            Button(
+            ChunkyButton(
                 onClick = {
                     notice = exportBenchmarkNotice(context, capture)
                 },
@@ -256,14 +257,15 @@ fun DeveloperScreen(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
         )
-        Button(onClick = onOpenTrace) { Text("Open import trace") }
+        ChunkyButton(onClick = onOpenTrace) { Text("Open import trace") }
 
         if (notice != null) {
             Spacer(Modifier.height(24.dp))
             Text(notice ?: "")
         }
         Spacer(Modifier.height(16.dp))
-        Button(onClick = onBack) { Text("Back") }
+        ChunkyButton(onClick = onBack) { Text("Back") }
+    }
     }
 }
 

@@ -93,7 +93,7 @@ fun LayoutEditor(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(DotSkin.Charcoal.copy(alpha = 0.92f)),
+            .background(DotSkin.Faceplate.copy(alpha = 0.97f)),
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val density = LocalDensity.current
@@ -217,7 +217,7 @@ fun LayoutEditor(
                         .size(spec.sizeDp.dp)
                         .border(
                             width = if (selected) 2.dp else 0.dp,
-                            color = if (selected) DotSkin.Silver
+                            color = if (selected) DotSkin.Charcoal
                             else Color.Transparent,
                             shape = RoundedCornerShape(8.dp),
                         )
@@ -285,7 +285,7 @@ fun LayoutEditor(
                     if (selected) {
                         Text(
                             "${spec.sizeDp} dp",
-                            color = Color.White,
+                            color = DotSkin.TextOnSilver,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier
@@ -333,7 +333,7 @@ fun LayoutEditor(
                         Text(
                             if (settingsCollapsed) "Show settings"
                             else "Hide settings",
-                            color = Color.White,
+                            color = DotSkin.TextOnSilver,
                             fontSize = 13.sp,
                         )
                     }
@@ -385,7 +385,7 @@ fun LayoutEditor(
                             "${hidden.joinToString(" / ")} $verb hidden in " +
                                 "play — turn $obj on in Settings → " +
                                 "Controls to move $obj.",
-                            color = DotSkin.TextMuted,
+                            color = DotSkin.TextMutedOnSilver,
                             fontSize = 13.sp,
                             modifier = Modifier.padding(top = 8.dp),
                         )
@@ -437,11 +437,11 @@ private fun EditorStepperRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 4.dp),
     ) {
-        Text(label, color = Color.White, fontSize = 13.sp)
+        Text(label, color = DotSkin.TextOnSilver, fontSize = 13.sp)
         EditorPill("−") { onMinus() }
         Text(
             value,
-            color = Color.White,
+            color = DotSkin.TextOnSilver,
             fontSize = 13.sp,
             fontFamily = FontFamily.Monospace,
         )
