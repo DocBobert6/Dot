@@ -41,7 +41,10 @@ class MainActivityStartupTest {
 
     @Test
     fun libraryIsTheFirstScreen() {
-        composeRule.onNodeWithText("Dot").assertIsDisplayed()
+        // The DOT heading is dot-matrix canvas type (Phase 1.8
+        // reskin), so the gate pins the subtitle text instead.
+        composeRule.onNodeWithText("Original Game Boy, remastered")
+            .assertIsDisplayed()
         composeRule.onNodeWithText("Add game").assertIsDisplayed()
         composeRule.onNodeWithText("No games yet — add a game to start.")
             .assertIsDisplayed()

@@ -329,8 +329,7 @@ object Deband {
         }
         // Fallback: the palette shade as a grey (should not happen —
         // the band centre is inside its own band).
-        val g = LinearLight.PALETTE_SRGB[shade]
-        return (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+        return LinearLight.PALETTE_RGB[shade]
     }
 
     /** Per-channel linear-light lerp between two ARGB colours. */

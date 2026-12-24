@@ -81,17 +81,21 @@ in vec2 vTexCoord;
 out vec4 FragColor;
 
 // Shade classification (green channel, 0..1).
+// Input texels are palette-remapped on CPU to the Micro-paper
+// hybrid (Phase 1.8): #FAF7F0 / #B6B0A4 / #615D55 / #000000,
+// green codes 247 / 176 / 93 / 0. The gate reads those warm
+// greens; classification thresholds are their midpoints.
 float palG(int s) {
-    if (s == 0) return 0.9843; // 251
-    if (s == 1) return 0.6667; // 170
-    if (s == 2) return 0.3176; // 81
+    if (s == 0) return 0.9686; // 247
+    if (s == 1) return 0.6902; // 176
+    if (s == 2) return 0.3647; // 93
     return 0.0;
 }
-float palLin(int s) {
-    if (s == 0) return 1.0;
-    if (s == 1) return 0.4566;
-    if (s == 2) return 0.1022;
-    return 0.0;
+vec3 palLin(int s) {
+    if (s == 0) return vec3(0.9560, 0.9301, 0.8714);
+    if (s == 1) return vec3(0.4678, 0.4342, 0.3712);
+    if (s == 2) return vec3(0.1195, 0.1095, 0.0908);
+    return vec3(0.0);
 }
 float srgbEncode(float lin) {
     return lin <= 0.0031308 ? 12.92 * lin
@@ -111,9 +115,9 @@ float texG(ivec2 p) {
 int shadeAt(ivec2 p) {
     float g = texG(p);
     int s;
-    if (g > 0.8255) s = 0;
-    else if (g > 0.4922) s = 1;
-    else if (g > 0.1588) s = 2;
+    if (g > 0.8294) s = 0;
+    else if (g > 0.5275) s = 1;
+    else if (g > 0.1824) s = 2;
     else s = 3;
     if (abs(g - palG(s)) > 0.0235) return -1;
     return s;
@@ -122,11 +126,11 @@ int shadeAt(ivec2 p) {
 // Replacement grey for a cell of shades A (darker) and B (lighter) at
 // density f (fraction of A), as an sRGB grey in [0,1].
 vec3 replacement(int A, int B, float f) {
-    float lin = f * palLin(A) + (1.0 - f) * palLin(B);
-    float enc = srgbEncode(lin);
+    vec3 lin = f * palLin(A) + (1.0 - f) * palLin(B);
+    vec3 enc = vec3(
+        srgbEncode(lin.r), srgbEncode(lin.g), srgbEncode(lin.b));
     // Quantise to 8-bit (round half up; exact .5 cases are measure-zero).
-    float q = floor(enc * 255.0 + 0.5) / 255.0;
-    return vec3(q);
+    return floor(enc * 255.0 + 0.5) / 255.0;
 }
 
 // --- Family pattern tests -------------------------------------------

@@ -27,9 +27,9 @@ class LinearLightTest {
     @Test
     fun paletteSpotValues() {
         // §4.1: the palette's linear-light values.
-        assertEquals(1.0f, LinearLight.PALETTE_LINEAR[0], 0.0001f)
-        assertEquals(0.4566f, LinearLight.PALETTE_LINEAR[1], 0.0001f)
-        assertEquals(0.1022f, LinearLight.PALETTE_LINEAR[2], 0.0001f)
+        assertEquals(0.9301f, LinearLight.PALETTE_LINEAR[0], 0.0001f)
+        assertEquals(0.4342f, LinearLight.PALETTE_LINEAR[1], 0.0001f)
+        assertEquals(0.1095f, LinearLight.PALETTE_LINEAR[2], 0.0001f)
         assertEquals(0.0f, LinearLight.PALETTE_LINEAR[3], 0.0001f)
     }
 
@@ -44,11 +44,10 @@ class LinearLightTest {
 
     @Test
     fun averageShadeWorkedExamples() {
-        // §4.1 worked examples: 50/50 of 0+3 -> 188, 50/50 of 1+2 -> 144,
-        // 25% of shade 0 + 75% of shade 3 -> 137.
-        assertEquals(188, LinearLight.averageShade(3, 0, 0.5f))
-        assertEquals(144, LinearLight.averageShade(2, 1, 0.5f))
-        assertEquals(137, LinearLight.averageShade(0, 3, 0.25f))
+        // Micro-paper hybrid worked examples (Phase 1.8).
+        assertEquals(182, LinearLight.averageShade(3, 0, 0.5f))
+        assertEquals(142, LinearLight.averageShade(2, 1, 0.5f))
+        assertEquals(132, LinearLight.averageShade(0, 3, 0.25f))
     }
 
     @Test
@@ -57,5 +56,21 @@ class LinearLightTest {
         assertEquals(1.0f, LinearLight.decode(1.0f), 0.0001f)
         assertEquals(0.0f, LinearLight.encode(0.0f), 0.0001f)
         assertEquals(1.0f, LinearLight.encode(1.0f), 0.0001f)
+    }
+
+
+    @Test
+    fun paletteRemapExactEndpoints() {
+        // Core greens 251/170/81/0 remap to the Micro-paper hybrid;
+        // a non-member (deband ramp value) passes through unchanged.
+        fun argb(g: Int) = (0xFF shl 24) or (g shl 16) or (g shl 8) or g
+        val out = PaletteRemap.remap(
+            intArrayOf(argb(251), argb(170), argb(81), argb(0), argb(120)),
+        )
+        assertEquals(0xFFFAF7F0.toInt(), out[0])
+        assertEquals(0xFFB6B0A4.toInt(), out[1])
+        assertEquals(0xFF615D55.toInt(), out[2])
+        assertEquals(0xFF000000.toInt(), out[3])
+        assertEquals(argb(120), out[4])
     }
 }

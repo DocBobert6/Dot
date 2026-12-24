@@ -511,7 +511,8 @@ class GlRenderer(
         // pixels go through the same uploadSource -> chain -> screen
         // path, but the CPU deband is skipped (it would re-interpret
         // the pattern's colours as a gradient).
-        val debanded = if (patternOn) TestPattern.ARGB else Deband.deband(frame.argb)
+        val debanded = if (patternOn) TestPattern.ARGB
+            else PaletteRemap.remap(Deband.deband(frame.argb))
         uploadSource(debanded)
         uploadMask(frame.deflickerMask)
         // The upload probe is read on the CPU: the uploaded pixels
