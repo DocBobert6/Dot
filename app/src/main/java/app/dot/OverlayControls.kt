@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -97,9 +98,17 @@ fun OverlayControls(
     // touch mask portion and reports it up (the session's emu loop
     // is the single pusher to the core). The report fires only when
     // the mask actually changes (C10 #5).
+    // Phase 1.8 D-pad stick fix: merge against the CURRENT mask
+    // and report through the CURRENT callback. The controls'
+    // pointerInput coroutines capture these lambdas once and do
+    // not restart when they change, so reading the plain captured
+    // touchMask made every release merge against a stale mask,
+    // see "no change", and never report the clear.
+    val touchMaskState = rememberUpdatedState(touchMask)
+    val onTouchMaskChangedState = rememberUpdatedState(onTouchMaskChanged)
     fun updateBits(bits: Int, value: Int) {
-        val next = (touchMask and bits.inv()) or (value and bits)
-        if (next != touchMask) onTouchMaskChanged(next)
+        TouchMask.merge(touchMaskState.value, bits, value)
+            ?.let { onTouchMaskChangedState.value(it) }
     }
 
     val inputEnabled = layout.opacity > 0
@@ -293,6 +302,8 @@ internal fun DPadCross(
     highlightDirs: Int? = null,
 ) {
     var activeDirs by remember { mutableIntStateOf(0) }
+    val onDirectionsState = rememberUpdatedState(onDirections)
+    val hapticsState = rememberUpdatedState(haptics)
     val density = LocalDensity.current
     val sizePx = with(density) { spec.sizeDp.dp.toPx() }
     val half = sizePx / 2f
@@ -309,9 +320,9 @@ internal fun DPadCross(
                     pointers[first.id] = first.position
                     var lastDirs = mergedDirs(pointers, half)
                     if (lastDirs != 0) {
-                        onDirections(lastDirs)
+                        onDirectionsState.value(lastDirs)
                         activeDirs = lastDirs
-                        haptics.directionTick(0, lastDirs)
+                        hapticsState.value.directionTick(0, lastDirs)
                     }
                     try {
                         while (true) {
@@ -336,10 +347,10 @@ internal fun DPadCross(
                             }
                             val dirs = mergedDirs(pointers, half)
                             if (dirs != lastDirs) {
-                                onDirections(dirs)
+                                onDirectionsState.value(dirs)
                                 activeDirs = dirs
                                 if (dirs != 0) {
-                                    haptics.directionTick(lastDirs, dirs)
+                                    hapticsState.value.directionTick(lastDirs, dirs)
                                 }
                                 lastDirs = dirs
                             }
@@ -355,9 +366,9 @@ internal fun DPadCross(
                         // release haptic fires once, here — never on
                         // a slide back to neutral while still held.
                         pointers.clear()
-                        if (lastDirs != 0) onDirections(0)
+                        if (lastDirs != 0) onDirectionsState.value(0)
                         activeDirs = 0
-                        haptics.releaseTick()
+                        hapticsState.value.releaseTick()
                     }
                 }
             },
@@ -609,18 +620,24 @@ internal fun PillControlButton(
  * The down itself is inside the try, so a restart with no finger
  * down fires nothing.
  */
+@Composable
 fun Modifier.holdButton(
     enabled: Boolean = true,
     onDown: () -> Unit,
     onUp: () -> Unit,
-): Modifier =
-    pointerInput(enabled) {
+): Modifier {
+    // Current callbacks, not the ones captured when the gesture
+    // coroutine launched (Phase 1.8 stick fix — same stale-capture
+    // bug as the D-pad, shared by A/B and Start/Select).
+    val onDownState = rememberUpdatedState(onDown)
+    val onUpState = rememberUpdatedState(onUp)
+    return pointerInput(enabled) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
             val down = awaitFirstDown()
             val id = down.id
             try {
-                onDown()
+                onDownState.value()
                 while (true) {
                     val event = awaitPointerEvent()
                     // Only the tracked pointer decides: an event
@@ -639,7 +656,8 @@ fun Modifier.holdButton(
                     }
                 }
             } finally {
-                onUp()
+                onUpState.value()
             }
         }
     }
+}
