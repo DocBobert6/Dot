@@ -380,7 +380,6 @@ class GlRenderer(
         clearCharcoalFull()
         val offsetX = (surfaceWidth - onScreen.first) / 2
         val offsetY = (surfaceHeight - onScreen.second) / 2
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         runPass(
             vert = "dot-common.vert", frag = "passthrough.frag",
             inputTex = tex, inputW = w, inputH = h,
@@ -709,7 +708,6 @@ class GlRenderer(
         clearCharcoalFull()
         val offsetX = (surfaceWidth - onScreen.first) / 2
         val offsetY = (surfaceHeight - onScreen.second) / 2
-        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         runPass(
             vert = "rcas.vert", frag = "rcas.frag",
             inputTex = rcasInputTex, inputW = rcasInputW, inputH = rcasInputH,
@@ -1122,7 +1120,23 @@ class GlRenderer(
         host.onGlFailed(where, program, e)
     }
 
+    /**
+     * Clears the SCREEN (the default framebuffer) to charcoal.
+     * Binds framebuffer 0 first, always: every caller means the
+     * screen, but several call this while a chain target's FBO is
+     * still bound (the RCAS surround clear, the bisection bypass),
+     * and clearing with a target bound erases that target instead
+     * of the screen — the very picture the next pass is about to
+     * present. That missing bind is why the chain presented
+     * charcoal from Phase 1.1 to 1.6: the surround clear wiped
+     * the RCAS input (and, in the bisection, the stage target)
+     * immediately before it was sampled, while the Upload bisect
+     * showed the pattern because no FBO pass had run yet and the
+     * default framebuffer was still bound. Never remove the bind;
+     * CharcoalClearTest pins it.
+     */
     private fun clearCharcoalFull() {
+        GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0)
         GLES30.glViewport(0, 0, surfaceWidth.coerceAtLeast(1), surfaceHeight.coerceAtLeast(1))
         GLES30.glClearColor(CHARCOAL[0], CHARCOAL[1], CHARCOAL[2], CHARCOAL[3])
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
