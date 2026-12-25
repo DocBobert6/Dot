@@ -285,7 +285,7 @@ fun HardwareFaceplateSurface(modifier: Modifier = Modifier) {
         // — see the Licences screen. Overlay-blended so the
         // silver underneath keeps its colour; static bitmap,
         // no per-frame cost beyond the tile blits.
-        val tile = 180.dp.toPx().toInt()
+        val tile = 140.dp.toPx().toInt()
         var ty = 0
         while (ty < size.height) {
             var tx = 0
@@ -294,7 +294,7 @@ fun HardwareFaceplateSurface(modifier: Modifier = Modifier) {
                     image = grain,
                     dstOffset = IntOffset(tx, ty),
                     dstSize = IntSize(tile, tile),
-                    alpha = 0.55f,
+                    alpha = 0.38f,
                     blendMode = BlendMode.Overlay,
                 )
                 tx += tile
