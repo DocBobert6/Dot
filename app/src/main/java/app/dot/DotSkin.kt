@@ -309,7 +309,7 @@ fun ChunkyButton(
             .clip(shape)
             .background(
                 when {
-                    !enabled -> DotSkin.FaceplateShade
+                    !enabled -> androidx.compose.ui.graphics.SolidColor(DotSkin.FaceplateShade)
                     dark -> Brush.verticalGradient(
                         listOf(Color(0xFF3D3D3D), DotSkin.ControlDark),
                     )
