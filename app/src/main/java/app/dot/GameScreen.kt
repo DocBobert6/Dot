@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -533,11 +534,9 @@ fun GameScreen(
         // Display placement: user rect, else cutout-aware default
         // (below the camera cutout / status inset, never under it).
         val density = LocalDensity.current
-        val cutoutTop = androidx.compose.foundation.layout.WindowInsets
-            .displayCutout
+        val cutoutTop = WindowInsets.displayCutout
             .getTop(density)
-        val statusTop = androidx.compose.foundation.layout.WindowInsets
-            .statusBars.getTop(density)
+        val statusTop = WindowInsets.statusBars.getTop(density)
         val topInsetPx = maxOf(cutoutTop, statusTop).toFloat()
         val screenWPx = with(density) { maxWidth.toPx() }
         val screenHPx = with(density) { maxHeight.toPx() }
