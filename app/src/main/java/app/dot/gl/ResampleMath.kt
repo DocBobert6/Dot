@@ -9,6 +9,40 @@ package app.dot.gl
 
 object ResampleMath {
 
+    // ---- framing: edge to edge (Phase 1.10) ----
+
+    /**
+     * The on-screen game area: the largest 10:9 rect that fits the
+     * GL surface. The display rect is already 10:9, so in portrait
+     * this is the FULL surface (1080x972 on Robert's Pixel 10a) —
+     * edge to edge. Before 1.10 this was integer-scaled
+     * (960x864 centred), which left the game a small square inset
+     * in black inside an edge-to-edge rect — Robert's 1.9 report.
+     */
+    fun onScreenArea(surfaceW: Int, surfaceH: Int): Pair<Int, Int> {
+        if (surfaceW <= 0 || surfaceH <= 0) return 0 to 0
+        val w = minOf(surfaceW, surfaceH * 10 / 9)
+        val h = (w * 9 + 5) / 10
+        return if (h <= surfaceH) w to h
+        else (surfaceH * 10 / 9) to surfaceH
+    }
+
+    /**
+     * The internal (sharp-bilinear output) area for a target
+     * height: the integer-multiple target area, but never smaller
+     * than the on-screen area — sharp-bilinear resamples straight
+     * to the presented size at Auto, and Mitchell only downscales
+     * when the target (1080p/4K) exceeds the screen.
+     */
+    fun internalArea(
+        targetHeight: Int,
+        onScreen: Pair<Int, Int>,
+    ): Pair<Int, Int> {
+        val scale = (targetHeight / 144).coerceAtLeast(1)
+        return maxOf(160 * scale, onScreen.first) to
+            maxOf(144 * scale, onScreen.second)
+    }
+
     // ---- sharp-bilinear (§5) ----
 
     /**

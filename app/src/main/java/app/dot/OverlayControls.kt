@@ -390,169 +390,176 @@ private fun mergedDirs(pointers: Map<PointerId, Offset>, half: Float): Int {
     return mask
 }
 
-/** The cross itself (§4.1): a silver well with a charcoal cross —
- *  the DMG's own D-pad, dark on the silver faceplate; a held arm
- *  brightens to near-white. */
+/** The cross itself (Phase 1.10, Robert): ONE rocker cross
+ *  seated in a shallow circular dish, Xbox Elite style — faceted
+ *  arms sloping from the centre pivot, each facet catching the
+ *  one light source differently so directions read clearly.
+ *  Matte molded plastic throughout: no glass disc, no bright
+ *  rings. A held direction brightens its facet and the cross
+ *  rocks a touch toward it. */
 @Composable
 private fun CrossCanvas(activeDirs: Int, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val s = size.minDimension
-        val arm = s * 0.36f
-        val r = s * 0.10f
-        val armRest = DotSkin.CharcoalDeep
-        val armLit = DotSkin.SilverBright
-        fun armBrush(bit: Int): Brush =
-            if (activeDirs and bit != 0) {
-                Brush.verticalGradient(
-                    listOf(Color.White, armLit, DotSkin.Silver),
-                )
-            } else {
-                // Molded charcoal plastic, light from top-left.
-                Brush.verticalGradient(
-                    listOf(Color(0xFF3A3A3A), armRest, Color(0xFF101010)),
-                )
-            }
-        val corner = androidx.compose.ui.geometry.CornerRadius(r * 2f, r * 2f)
-        // Ambient occlusion where the well meets the faceplate.
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.18f),
-            topLeft = Offset(0f, s * 0.012f),
-            size = Size(s, s),
-            cornerRadius = corner,
+        val c = Offset(s / 2f, s / 2f)
+        // Rock toward the held direction(s): a small visual tilt.
+        val rock = s * 0.014f
+        val tilt = Offset(
+            (if (activeDirs and Bridge.Input.RIGHT != 0) rock else 0f) -
+                (if (activeDirs and Bridge.Input.LEFT != 0) rock else 0f),
+            (if (activeDirs and Bridge.Input.DOWN != 0) rock else 0f) -
+                (if (activeDirs and Bridge.Input.UP != 0) rock else 0f),
         )
-        // The molded well: recessed, shadowed at the top inner
-        // wall, catching light on the bottom inner wall.
-        drawRoundRect(
+        // The circular dish: a shallow matte recess in the
+        // faceplate, soft shadow on its top inner wall.
+        val dishR = s * 0.5f
+        drawCircle(
             brush = Brush.verticalGradient(
-                listOf(
-                    Color(0xFFA8A8A8),
-                    DotSkin.FaceplateShade,
-                    Color(0xFFCFCFCF),
-                ),
+                listOf(Color(0xFFA3A3A3), Color(0xFFBCBCBC), Color(0xFFC9C9C9)),
+                startY = c.y - dishR,
+                endY = c.y + dishR,
             ),
-            topLeft = Offset.Zero,
-            size = Size(s, s),
-            cornerRadius = corner,
+            radius = dishR,
+            center = c,
         )
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.16f),
-            topLeft = Offset(s * 0.008f, s * 0.008f),
-            size = Size(s * 0.984f, s * 0.984f),
-            cornerRadius = corner,
-            style = Stroke(width = s * 0.016f),
+        drawArc(
+            color = Color.Black.copy(alpha = 0.20f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = false,
+            topLeft = c - Offset(dishR * 0.96f, dishR * 0.96f),
+            size = Size(dishR * 1.92f, dishR * 1.92f),
+            style = Stroke(width = dishR * 0.07f),
         )
-        drawRoundRect(
-            color = Color.White.copy(alpha = 0.35f),
-            topLeft = Offset(s * 0.008f, s * 0.020f),
-            size = Size(s * 0.984f, s * 0.984f),
-            cornerRadius = corner,
-            style = Stroke(width = s * 0.008f),
+        // Cross geometry: one piece, arm half-width a, arm reach l.
+        val a = s * 0.17f
+        val l = s * 0.44f
+        fun crossPath(centre: Offset): Path = Path().apply {
+            // 12-point cross outline, clockwise from up-arm top-left.
+            val pts = listOf(
+                Offset(-a, -l), Offset(a, -l), Offset(a, -a),
+                Offset(l, -a), Offset(l, a), Offset(a, a),
+                Offset(a, l), Offset(-a, l), Offset(-a, a),
+                Offset(-l, a), Offset(-l, -a), Offset(-a, -a),
+            )
+            moveTo(centre.x + pts[0].x, centre.y + pts[0].y)
+            for (pt in pts.drop(1)) lineTo(centre.x + pt.x, centre.y + pt.y)
+            close()
+        }
+        // Contact shadow of the cross on the dish floor.
+        drawPath(
+            crossPath(c + tilt + Offset(0f, s * 0.018f)),
+            color = Color.Black.copy(alpha = 0.30f),
         )
-        // Contact shadow of the cross on the well floor.
-        val shadow = Color.Black.copy(alpha = 0.28f)
-        drawRoundRect(
-            color = shadow,
-            topLeft = Offset((s - arm) / 2f, s * 0.014f),
-            size = Size(arm, s),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        drawRoundRect(
-            color = shadow,
-            topLeft = Offset(0f, (s - arm) / 2f + s * 0.014f),
-            size = Size(s, arm),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        // Centre square.
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                listOf(Color(0xFF3A3A3A), armRest, Color(0xFF101010)),
-            ),
-            topLeft = Offset((s - arm) / 2f, (s - arm) / 2f),
-            size = Size(arm, arm),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        // Up / down arms.
-        drawRoundRect(
-            brush = armBrush(Bridge.Input.UP),
-            topLeft = Offset((s - arm) / 2f, 0f),
-            size = Size(arm, (s - arm) / 2f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        drawRoundRect(
-            brush = armBrush(Bridge.Input.DOWN),
-            topLeft = Offset((s - arm) / 2f, (s + arm) / 2f),
-            size = Size(arm, (s - arm) / 2f),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        // Left / right arms.
-        drawRoundRect(
-            brush = armBrush(Bridge.Input.LEFT),
-            topLeft = Offset(0f, (s - arm) / 2f),
-            size = Size((s - arm) / 2f, arm),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        drawRoundRect(
-            brush = armBrush(Bridge.Input.RIGHT),
-            topLeft = Offset((s + arm) / 2f, (s - arm) / 2f),
-            size = Size((s - arm) / 2f, arm),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-        )
-        // Direction triangles, one at the end of each arm —
-        // charcoal on the silver well.
-        val tri = s * 0.10f
-        val cx = s / 2f
-        fun triangle(tip: Offset, left: Offset, right: Offset) {
+        // The cross base, matte charcoal.
+        drawPath(crossPath(c + tilt), color = Color(0xFF232323))
+        // Facets: each arm a raised facet sloping from the pivot.
+        // One light, top-left: up/left facets lighter, right/down
+        // darker. A held arm's facet brightens.
+        val cc = c + tilt
+        fun facet(bit: Int, rest: Color, pts: List<Offset>) {
+            val held = activeDirs and bit != 0
             drawPath(
                 path = Path().apply {
-                    moveTo(tip.x, tip.y)
-                    lineTo(left.x, left.y)
-                    lineTo(right.x, right.y)
+                    moveTo(cc.x + pts[0].x, cc.y + pts[0].y)
+                    for (pt in pts.drop(1)) lineTo(cc.x + pt.x, cc.y + pt.y)
                     close()
                 },
-                color = DotSkin.CharcoalDeep,
+                color = if (held) Color(0xFF7A7A7A) else rest,
             )
         }
-        val upY = s * 0.07f
-        triangle(
-            Offset(cx, upY),
-            Offset(cx - tri, upY + tri * 1.4f),
-            Offset(cx + tri, upY + tri * 1.4f),
+        facet(
+            Bridge.Input.UP, Color(0xFF3F3F3F),
+            listOf(
+                Offset(0f, 0f), Offset(-a, -a), Offset(-a, -l),
+                Offset(a, -l), Offset(a, -a),
+            ),
         )
-        val downY = s * 0.93f
-        triangle(
-            Offset(cx, downY),
-            Offset(cx - tri, downY - tri * 1.4f),
-            Offset(cx + tri, downY - tri * 1.4f),
+        facet(
+            Bridge.Input.LEFT, Color(0xFF363636),
+            listOf(
+                Offset(0f, 0f), Offset(-a, a), Offset(-l, a),
+                Offset(-l, -a), Offset(-a, -a),
+            ),
         )
-        val leftX = s * 0.07f
-        triangle(
-            Offset(leftX, cx),
-            Offset(leftX + tri * 1.4f, cx - tri),
-            Offset(leftX + tri * 1.4f, cx + tri),
+        facet(
+            Bridge.Input.RIGHT, Color(0xFF282828),
+            listOf(
+                Offset(0f, 0f), Offset(a, -a), Offset(l, -a),
+                Offset(l, a), Offset(a, a),
+            ),
         )
-        val rightX = s * 0.93f
-        triangle(
-            Offset(rightX, cx),
-            Offset(rightX - tri * 1.4f, cx - tri),
-            Offset(rightX - tri * 1.4f, cx + tri),
+        facet(
+            Bridge.Input.DOWN, Color(0xFF1F1F1F),
+            listOf(
+                Offset(0f, 0f), Offset(a, a), Offset(a, l),
+                Offset(-a, l), Offset(-a, a),
+            ),
+        )
+        // Facet seams from pivot to inner corners: soft dark lines.
+        for (corner in listOf(
+            Offset(-a, -a), Offset(a, -a), Offset(a, a), Offset(-a, a),
+        )) {
+            drawLine(
+                color = Color.Black.copy(alpha = 0.35f),
+                start = cc,
+                end = cc + corner,
+                strokeWidth = s * 0.006f,
+            )
+        }
+        // Direction markers: small triangles near each arm end,
+        // light on the matte cross, legible at a glance.
+        val tri = s * 0.055f
+        fun marker(bit: Int, tip: Offset, left: Offset, right: Offset) {
+            val held = activeDirs and bit != 0
+            drawPath(
+                path = Path().apply {
+                    moveTo(cc.x + tip.x, cc.y + tip.y)
+                    lineTo(cc.x + left.x, cc.y + left.y)
+                    lineTo(cc.x + right.x, cc.y + right.y)
+                    close()
+                },
+                color = if (held) {
+                    Color(0xFF1A1A1A)
+                } else {
+                    Color(0xFFB8B8B8).copy(alpha = 0.75f)
+                },
+            )
+        }
+        val m = l - s * 0.045f
+        marker(
+            Bridge.Input.UP,
+            Offset(0f, -m), Offset(-tri, -m + tri * 1.5f),
+            Offset(tri, -m + tri * 1.5f),
+        )
+        marker(
+            Bridge.Input.DOWN,
+            Offset(0f, m), Offset(-tri, m - tri * 1.5f),
+            Offset(tri, m - tri * 1.5f),
+        )
+        marker(
+            Bridge.Input.LEFT,
+            Offset(-m, 0f), Offset(-m + tri * 1.5f, -tri),
+            Offset(-m + tri * 1.5f, tri),
+        )
+        marker(
+            Bridge.Input.RIGHT,
+            Offset(m, 0f), Offset(m - tri * 1.5f, -tri),
+            Offset(m - tri * 1.5f, tri),
         )
         // Centre pivot dimple, molded into the cross.
         drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(Color(0xFF0C0C0C), Color(0xFF2E2E2E)),
-                center = Offset(cx - s * 0.012f, cx - s * 0.012f),
-                radius = s * 0.055f,
-            ),
-            radius = s * 0.042f,
-            center = Offset(cx, cx),
+            color = Color(0xFF141414),
+            radius = s * 0.040f,
+            center = cc,
         )
         drawArc(
-            color = Color.White.copy(alpha = 0.28f),
+            color = Color.White.copy(alpha = 0.14f),
             startAngle = 20f,
             sweepAngle = 130f,
             useCenter = false,
-            topLeft = Offset(cx - s * 0.042f, cx - s * 0.042f),
-            size = Size(s * 0.084f, s * 0.084f),
+            topLeft = cc - Offset(s * 0.040f, s * 0.040f),
+            size = Size(s * 0.080f, s * 0.080f),
             style = Stroke(width = s * 0.006f),
         )
     }
@@ -620,15 +627,6 @@ internal fun RoundControlButton(
                 size = Size(wellR * 1.94f, wellR * 1.94f),
                 style = Stroke(width = wellR * 0.06f),
             )
-            drawArc(
-                color = Color.White.copy(alpha = 0.40f),
-                startAngle = 15f,
-                sweepAngle = 150f,
-                useCenter = false,
-                topLeft = c - Offset(wellR * 0.97f, wellR * 0.97f),
-                size = Size(wellR * 1.94f, wellR * 1.94f),
-                style = Stroke(width = wellR * 0.045f),
-            )
             // Contact shadow under the cap.
             drawCircle(
                 color = Color.Black.copy(alpha = 0.30f),
@@ -640,7 +638,7 @@ internal fun RoundControlButton(
                 brush = Brush.radialGradient(
                     colors = when {
                         lit -> listOf(
-                            Color.White, silver, Color(0xFF9A9A9A),
+                            Color(0xFFD8D8D8), silver, Color(0xFFA8A8A8),
                         )
                         utility -> listOf(
                             Color(0xFF555555),
@@ -648,9 +646,9 @@ internal fun RoundControlButton(
                             Color(0xFF222222),
                         )
                         else -> listOf(
-                            Color(0xFF4A4A4A),
+                            Color(0xFF3A3A3A),
                             DotSkin.ControlDark,
-                            Color(0xFF141414),
+                            Color(0xFF1A1A1A),
                         )
                     },
                     center = c + Offset(-capR * 0.38f, -capR * 0.42f),
@@ -659,25 +657,9 @@ internal fun RoundControlButton(
                 radius = capR,
                 center = c,
             )
-            // A/B silver ring, kept from the 1.8 skin.
-            if (!utility && !lit) {
-                drawCircle(
-                    color = silver.copy(alpha = 0.7f),
-                    radius = capR * 0.985f,
-                    center = c,
-                    style = Stroke(width = 1.5.dp.toPx()),
-                )
-            }
-            // Soft edge highlight where the cap curves away.
-            drawArc(
-                color = Color.White.copy(alpha = if (lit) 0.5f else 0.30f),
-                startAngle = 160f,
-                sweepAngle = 150f,
-                useCenter = false,
-                topLeft = c - Offset(capR * 0.96f, capR * 0.96f),
-                size = Size(capR * 1.92f, capR * 1.92f),
-                style = Stroke(width = capR * 0.05f),
-            )
+            // No ring, no edge highlight (Phase 1.10, Robert:
+            // the silver ring read as glass). Matte cap in a
+            // shallow matte recess; contact shadow only.
         }
         Text(
             label,
@@ -721,9 +703,9 @@ internal fun PillControlButton(
                         if (pressed) {
                             Brush.verticalGradient(
                                 listOf(
-                                    Color.White,
+                                    Color(0xFFD8D8D8),
                                     DotSkin.Silver,
-                                    Color(0xFF9A9A9A),
+                                    Color(0xFFA8A8A8),
                                 ),
                             )
                         } else {

@@ -745,20 +745,21 @@ class GlRenderer(
         }
     }
 
-    /** The internal game area (FBO) for a target height. */
-    fun internalGameArea(targetHeight: Int): Pair<Int, Int> {
-        val scale = (targetHeight / SRC_H).coerceAtLeast(1)
-        return (SRC_W * scale) to (SRC_H * scale)
-    }
+    /**
+     * The internal game area (FBO) for a target height: never
+     * smaller than the on-screen area (Phase 1.10), so Auto
+     * sharp-bilinear resamples straight to the presented size.
+     */
+    fun internalGameArea(targetHeight: Int): Pair<Int, Int> =
+        ResampleMath.internalArea(targetHeight, onScreenGameArea(targetHeight))
 
-    /** The on-screen game area for a target height (centred). */
-    fun onScreenGameArea(targetHeight: Int): Pair<Int, Int> {
-        if (surfaceWidth <= 0 || surfaceHeight <= 0) return 0 to 0
-        val scale = minOf(
-            surfaceWidth / SRC_W, surfaceHeight / SRC_H, targetHeight / SRC_H,
-        ).coerceAtLeast(1)
-        return (SRC_W * scale) to (SRC_H * scale)
-    }
+    /**
+     * The on-screen game area: the largest 10:9 rect fitting the
+     * surface — edge to edge (Phase 1.10; integer scaling here
+     * was the inset-square defect Robert reported on 1.9).
+     */
+    fun onScreenGameArea(targetHeight: Int): Pair<Int, Int> =
+        ResampleMath.onScreenArea(surfaceWidth, surfaceHeight)
 
     // ---- target acquisition (§1.4) ------------------------------------
 

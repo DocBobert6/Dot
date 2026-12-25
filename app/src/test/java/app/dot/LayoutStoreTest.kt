@@ -26,6 +26,30 @@ class LayoutStoreTest {
     }
 
     @Test
+    fun factoryAbCloseDiagonalSelectLeftStartRight() {
+        // Phase 1.10 (Robert): A/B centres roughly one
+        // button-width apart, B lower-left / A upper-right;
+        // SELECT left, START right, small gap between pills.
+        val f = LayoutStore.factoryLayout().controls
+        val a = f.getValue("a")
+        val b = f.getValue("b")
+        assertTrue(b.cx < a.cx && b.cy > a.cy)
+        val dx = (a.cx - b.cx) * LayoutStore.FACTORY_CANVAS_WIDTH_DP
+        val dy = (b.cy - a.cy) * LayoutStore.FACTORY_CANVAS_HEIGHT_DP
+        val dist = kotlin.math.hypot(dx, dy)
+        assertTrue(
+            "A/B centres $dist dp, want ~one button width",
+            dist <= a.sizeDp * 1.15f,
+        )
+        val select = f.getValue("select")
+        val start = f.getValue("start")
+        assertTrue(select.cx < start.cx)
+        val pillGap = (start.cx - select.cx) *
+            LayoutStore.FACTORY_CANVAS_WIDTH_DP
+        assertTrue("pill centres $pillGap dp", pillGap >= 80f)
+    }
+
+    @Test
     fun loadFallsBackToFactoryWithNoFiles() {
         assertEquals(LayoutStore.factoryLayout(), LayoutStore.load(dir(), "abc"))
     }

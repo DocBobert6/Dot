@@ -115,10 +115,18 @@ object LayoutStore {
         return ControlLayout(
             controls = mapOf(
                 "dpad" to spec(88f, 575f, 144),
-                "a" to spec(352f, 545f, 64),
-                "b" to spec(282f, 605f, 64),
-                "start" to spec(150f, 880f, 64),
-                "select" to spec(216f, 880f, 64),
+                // A/B diagonal (B lower-left, A upper-right),
+                // centres ~one button-width apart (Phase 1.10,
+                // Robert: too much space between them) — one
+                // thumb roll reaches both, like real hardware.
+                "a" to spec(340f, 560f, 64),
+                "b" to spec(288f, 602f, 64),
+                // Real DMG order (Phase 1.10): SELECT left,
+                // START right.
+                // Small visible gap between the pills (Phase
+                // 1.10): centres 88 dp apart, pills ~70 dp wide.
+                "select" to spec(136f, 880f, 64),
+                "start" to spec(224f, 880f, 64),
                 "rw" to spec(268f, 880f, 48),
                 "slow" to spec(324f, 880f, 48),
                 "ff" to spec(380f, 880f, 48),

@@ -66,6 +66,15 @@ class DisplayRectTest {
     }
 
     @Test
+    fun defaultHeightIsWidthTimesPointNine() {
+        // Phase 1.10: full panel width, height = width x 0.9.
+        val p = DisplayRect.defaultPlacement(w, h, 0.05f)
+        val r = DisplayRect.rect(p, w, h)
+        assertEquals(1080f, r[2], 0.5f)
+        assertEquals(972f, r[3], 0.5f)
+    }
+
+    @Test
     fun bezelBarSitsDirectlyBelowDisplayFullWidth() {
         val p = DisplayRect.defaultPlacement(w, h, 0.05f)
         val r = DisplayRect.rect(p, w, h)
