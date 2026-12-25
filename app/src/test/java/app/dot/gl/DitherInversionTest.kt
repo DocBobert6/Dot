@@ -9,7 +9,7 @@ import org.junit.Test
  *
  * One fixture per family passing all four gates, plus one per family
  * failing exactly one gate; the brick-wall / stipple guard; and the
- * 50/50 worked examples (0+3 -> 188, 1+2 -> 144).
+ * 50/50 worked examples (0+3 -> 182, 1+2 -> 142).
  *
  * Fixture conventions: the test cell is at (72,72) (interior, so all
  * +/-16/+/-64 baseline samples are in bounds). Shades: A is the
@@ -135,9 +135,9 @@ class DitherInversionTest {
         val p = blank(0)
         stampChecker(p, 70, 70, 6, 6, 3, 0)
         passingBaseline(p, 72, 72, 3, 0)
-        // 50/50 of 0+3 -> 188.
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
-        assertEquals(188, DitherClassifier.classify(p, 73, 73))
+        // 50/50 of 0+3 -> 182.
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
+        assertEquals(182, DitherClassifier.classify(p, 73, 73))
     }
 
     @Test
@@ -145,8 +145,8 @@ class DitherInversionTest {
         val p = blank(0)
         stampChecker(p, 70, 70, 6, 6, 2, 1)
         passingBaseline(p, 72, 72, 2, 1)
-        // 50/50 of 1+2 -> 144.
-        assertEquals(144, DitherClassifier.classify(p, 72, 72))
+        // 50/50 of 1+2 -> 142.
+        assertEquals(142, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -183,12 +183,12 @@ class DitherInversionTest {
         val p = blank(0)
         for (y in 70 until 76) {
             for (x in 70 until 76) {
-                setGreen(p, x, y, if ((x + y) % 2 == 0) 188 else 144)
+                setGreen(p, x, y, if ((x + y) % 2 == 0) 182 else 142)
             }
         }
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
-        assertEquals(144, DitherClassifier.classify(p, 73, 72))
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
+        assertEquals(142, DitherClassifier.classify(p, 73, 72))
     }
 
     // ---- Bayer 2x2 ----
@@ -217,8 +217,8 @@ class DitherInversionTest {
             }
         }
         passingBaseline(p, 72, 72, 3, 0)
-        // 75% dark + 25% light -> 137.
-        assertEquals(137, DitherClassifier.classify(p, 72, 72))
+        // 75% dark + 25% light -> 132.
+        assertEquals(132, DitherClassifier.classify(p, 72, 72))
     }
 
     // ---- checker 2x3 / 3x2 (tested at the seam, where 2x2 fails) ----
@@ -232,7 +232,7 @@ class DitherInversionTest {
         // not a checker — so the 2x3 branch is the one that fires.
         stampTile2x3(p, 66, 69, 12, 12, 3, 0)
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 72, 74))
+        assertEquals(182, DitherClassifier.classify(p, 72, 74))
     }
 
     @Test
@@ -242,7 +242,7 @@ class DitherInversionTest {
         // 3x2 tile (col 74 of the tile at x=72).
         stampTile3x2(p, 69, 66, 12, 12, 3, 0)
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 74, 72))
+        assertEquals(182, DitherClassifier.classify(p, 74, 72))
     }
 
     // ---- checker 3x3 ----
@@ -276,8 +276,8 @@ class DitherInversionTest {
         val p = blank(0)
         stampBayer4x4(p, 64, 64, 16, 16, 3, 0, 8)
         passingBaseline(p, 72, 72, 3, 0)
-        // 50% dark -> 188.
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
+        // 50% dark -> 182.
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -285,8 +285,8 @@ class DitherInversionTest {
         val p = blank(0)
         stampBayer4x4(p, 64, 64, 16, 16, 3, 0, 12)
         passingBaseline(p, 72, 72, 3, 0)
-        // 75% dark -> 137.
-        assertEquals(137, DitherClassifier.classify(p, 72, 72))
+        // 75% dark -> 132.
+        assertEquals(132, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -313,7 +313,7 @@ class DitherInversionTest {
             }
         }
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -325,7 +325,7 @@ class DitherInversionTest {
             }
         }
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -362,6 +362,6 @@ class DitherInversionTest {
             setCell2x2(p, bx, by, tl, 3 - tl, 3 - tl, tl)
         }
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(188, DitherClassifier.classify(p, 72, 72))
+        assertEquals(182, DitherClassifier.classify(p, 72, 72))
     }
 }

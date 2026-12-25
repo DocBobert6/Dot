@@ -209,6 +209,11 @@ fun SettingsScreen(
                 "downsamples to the panel — sharper on a 1080p screen, " +
                 "heavier on the GPU. Applies on the next launch.",
         )
+        HelpText(
+            "Display area: pause a game and choose Move display to " +
+                "drag and resize it (10:9 locked, edge to edge " +
+                "allowed). The default clears the camera cutout.",
+        )
         ToggleRow(
             label = "FPS counter",
             checked = fpsCounter,

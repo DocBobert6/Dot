@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -21,6 +22,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.Slider
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -168,6 +176,36 @@ fun GameScreen(
     // default, else the factory). The layout editor refreshes it.
     var layout by remember(entry.sha256) {
         mutableStateOf(LayoutStore.load(context.filesDir, entry.sha256))
+    }
+    // Manual display placement (Phase 1.8): global, persisted;
+    // null = cutout-aware default. User placement overrides notch
+    // avoidance (edge to edge allowed).
+    var displayPlacement by remember {
+        mutableStateOf(
+            if (prefs.contains("display_cx")) {
+                DisplayPlacement(
+                    prefs.getFloat("display_cx", 0.5f),
+                    prefs.getFloat("display_cy", 0.25f),
+                    prefs.getFloat("display_w", 1.0f),
+                )
+            } else {
+                null
+            },
+        )
+    }
+    var displayEditorOpen by remember { mutableStateOf(false) }
+    fun saveDisplayPlacement(p: DisplayPlacement?) {
+        displayPlacement = p
+        val e = prefs.edit()
+        if (p == null) {
+            e.remove("display_cx").remove("display_cy")
+                .remove("display_w")
+        } else {
+            e.putFloat("display_cx", p.cx)
+                .putFloat("display_cy", p.cy)
+                .putFloat("display_w", p.widthFraction)
+        }
+        e.apply()
     }
     // The haptics engine: vibrator + live settings + the rumble
     // gate, so a UI fire never lands while the game itself rumbles.
@@ -492,15 +530,37 @@ fun GameScreen(
             .background(DotSkin.Faceplate),
     ) {
         val landscape = maxWidth > maxHeight
+        // Display placement: user rect, else cutout-aware default
+        // (below the camera cutout / status inset, never under it).
+        val density = LocalDensity.current
+        val cutoutTop = androidx.compose.foundation.layout.WindowInsets
+            .displayCutout
+            .getTop(density)
+        val statusTop = androidx.compose.foundation.layout.WindowInsets
+            .statusBars.getTop(density)
+        val topInsetPx = maxOf(cutoutTop, statusTop).toFloat()
+        val screenWPx = with(density) { maxWidth.toPx() }
+        val screenHPx = with(density) { maxHeight.toPx() }
+        val placement = DisplayRect.clamp(
+            displayPlacement ?: DisplayRect.defaultPlacement(
+                screenWPx, screenHPx,
+                if (screenHPx > 0f) topInsetPx / screenHPx else 0f,
+            ),
+            screenWPx, screenHPx,
+        )
+        val rectPx = DisplayRect.rect(placement, screenWPx, screenHPx)
         // The dot-matrix bezel: charcoal frame around the game
         // with a dot strip and the power-light status lamp along
         // its bottom edge, on the silver faceplate.
         Box(
-            modifier = if (landscape) {
-                Modifier.fillMaxHeight().aspectRatio(10f / 9f)
-            } else {
-                Modifier.fillMaxWidth().aspectRatio(10f / 9f)
-            }
+            modifier = Modifier
+                .offset {
+                    IntOffset(rectPx[0].roundToInt(), rectPx[1].roundToInt())
+                }
+                .size(
+                    with(density) { rectPx[2].toDp() },
+                    with(density) { rectPx[3].toDp() },
+                )
                 .background(DotSkin.Charcoal)
                 .padding(10.dp),
         ) {
@@ -510,12 +570,10 @@ fun GameScreen(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(
-                    start = 14.dp,
-                    top = if (landscape) {
-                        maxHeight - 34.dp
-                    } else {
-                        maxWidth * 0.9f - 34.dp
-                    },
+                    start = with(density) { rectPx[0].toDp() } + 14.dp,
+                    top = with(density) {
+                        (rectPx[1] + rectPx[3]).toDp()
+                    } - 34.dp,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -660,6 +718,7 @@ fun GameScreen(
             onSave = { pickerMode = PickerMode.Save },
             onLoad = { pickerMode = PickerMode.Load },
             onMoveControls = { editorOpen = true },
+            onMoveDisplay = { displayEditorOpen = true },
             benchmarkRunning = capturing,
             benchmarkProgress = captureProgress,
             onBenchmark = {
@@ -709,6 +768,20 @@ fun GameScreen(
                     }
                 }
                 editorOpen = false
+            },
+        )
+    }
+
+    if (displayEditorOpen) {
+        DisplayEditor(
+            initial = displayPlacement,
+            onDone = { p ->
+                if (p != null) saveDisplayPlacement(p)
+                displayEditorOpen = false
+            },
+            onReset = {
+                saveDisplayPlacement(null)
+                displayEditorOpen = false
             },
         )
     }
@@ -789,6 +862,7 @@ private fun PauseMenu(
     onSave: () -> Unit,
     onLoad: () -> Unit,
     onMoveControls: () -> Unit,
+    onMoveDisplay: () -> Unit,
     benchmarkRunning: Boolean,
     benchmarkProgress: Int,
     onBenchmark: () -> Unit,
@@ -813,6 +887,7 @@ private fun PauseMenu(
                 MenuRowButton("Save to slot", onClick = onSave, modifier = Modifier.fillMaxWidth())
                 MenuRowButton("Load from slot", onClick = onLoad, modifier = Modifier.fillMaxWidth())
                 MenuRowButton("Move controls", onClick = onMoveControls, modifier = Modifier.fillMaxWidth())
+                MenuRowButton("Move display", onClick = onMoveDisplay, modifier = Modifier.fillMaxWidth())
                 // Start is enabled only when no capture is running
                 // (§7.2): exporting while one runs would hand over
                 // the previous capture while the new one records.
@@ -883,4 +958,97 @@ private fun SlotPicker(
         },
         confirmButton = {},
     )
+}
+
+
+/**
+ * Manual display-area editor: drag the frame to move it, slider
+ * to resize (aspect locked 10:9, edge to edge allowed), centre
+ * snap, Reset to the cutout-aware default. Global placement,
+ * persisted in prefs by the caller.
+ */
+@Composable
+private fun DisplayEditor(
+    initial: DisplayPlacement?,
+    onDone: (DisplayPlacement?) -> Unit,
+    onReset: () -> Unit,
+) {
+    var draft by remember {
+        mutableStateOf(initial ?: DisplayPlacement(0.5f, 0.25f, 1.0f))
+    }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DotSkin.Faceplate.copy(alpha = 0.97f)),
+    ) {
+        val density = LocalDensity.current
+        val screenWPx = with(density) { maxWidth.toPx() }
+        val screenHPx = with(density) { maxHeight.toPx() }
+        val clamped = DisplayRect.clamp(draft, screenWPx, screenHPx)
+        val rectPx = DisplayRect.rect(clamped, screenWPx, screenHPx)
+        Box(
+            modifier = Modifier
+                .offset {
+                    IntOffset(rectPx[0].roundToInt(), rectPx[1].roundToInt())
+                }
+                .size(
+                    with(density) { rectPx[2].toDp() },
+                    with(density) { rectPx[3].toDp() },
+                )
+                .background(DotSkin.Charcoal)
+                .border(2.dp, DotSkin.TextOnSilver)
+                .pointerInput(screenWPx, screenHPx) {
+                    detectDragGestures { _, drag ->
+                        draft = DisplayRect.snapCentre(
+                            DisplayRect.clamp(
+                                draft.copy(
+                                    cx = draft.cx + drag.x / screenWPx,
+                                    cy = draft.cy + drag.y / screenHPx,
+                                ),
+                                screenWPx, screenHPx,
+                            ),
+                        )
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            DotMatrixText(
+                "DOT", dotSize = 5.dp, color = DotSkin.SilverBright,
+            )
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(20.dp),
+        ) {
+            Text(
+                "Drag to move · slider resizes (10:9 locked)",
+                color = DotSkin.TextOnSilver,
+                fontSize = 13.sp,
+            )
+            Slider(
+                value = clamped.widthFraction,
+                onValueChange = { v ->
+                    draft = DisplayRect.clamp(
+                        draft.copy(widthFraction = v),
+                        screenWPx, screenHPx,
+                    )
+                },
+                valueRange = DisplayRect.MIN_WIDTH_FRACTION..
+                    DisplayRect.MAX_WIDTH_FRACTION,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChunkyButton(onClick = { onDone(null) }, dark = false) {
+                    Text("Back")
+                }
+                ChunkyButton(onClick = onReset, dark = false) {
+                    Text("Reset")
+                }
+                ChunkyButton(onClick = { onDone(clamped) }) {
+                    Text("Done")
+                }
+            }
+        }
+    }
 }
