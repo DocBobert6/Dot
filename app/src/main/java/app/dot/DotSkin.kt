@@ -33,8 +33,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -217,19 +224,8 @@ fun FaceplateBackground(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DotSkin.FaceplateLight,
-                        DotSkin.Faceplate,
-                        DotSkin.FaceplateShade,
-                    ),
-                ),
-            ),
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+        HardwareFaceplateSurface(Modifier.fillMaxSize())
         SpeakerGrille(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -239,7 +235,80 @@ fun FaceplateBackground(
     }
 }
 
-/** Speaker-grille dots: diagonal rows of small dark holes. */
+/**
+ * The molded-hardware faceplate surface (Phase 1.9, Robert
+ * 2026-12-24: "look more realistically like hardware"). Matte
+ * silver plastic: one consistent light source (top-left), a
+ * gentle vertical falloff, very fine deterministic grain, and
+ * soft ambient occlusion toward the edges. No gloss, no glass,
+ * no chrome — Depthform lifelike rendering, restrained.
+ */
+@Composable
+fun HardwareFaceplateSurface(modifier: Modifier = Modifier) {
+    val grain = ImageBitmap.imageResource(R.drawable.plastic_grain)
+    Canvas(modifier) {
+        // Base plastic: lit at the top, settling darker below.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    DotSkin.FaceplateLight,
+                    DotSkin.Faceplate,
+                    DotSkin.FaceplateShade,
+                ),
+            ),
+        )
+        // The one light source, top-left: a broad, soft lift.
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.20f),
+                    Color.Transparent,
+                ),
+                center = Offset(size.width * 0.22f, size.height * 0.08f),
+                radius = size.maxDimension * 0.85f,
+            ),
+        )
+        // Ambient occlusion: the shell curves away at the edges.
+        drawRect(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.Black.copy(alpha = 0.10f),
+                ),
+                center = Offset(size.width * 0.5f, size.height * 0.42f),
+                radius = size.maxDimension * 0.78f,
+            ),
+        )
+        // Baked molded-plastic grain: a tileable procedural
+        // texture (value-noise height field, normal shading
+        // baked for the same top-left light), generated for Dot
+        // — see the Licences screen. Overlay-blended so the
+        // silver underneath keeps its colour; static bitmap,
+        // no per-frame cost beyond the tile blits.
+        val tile = 180.dp.toPx().toInt()
+        var ty = 0
+        while (ty < size.height) {
+            var tx = 0
+            while (tx < size.width) {
+                drawImage(
+                    image = grain,
+                    dstOffset = IntOffset(tx, ty),
+                    dstSize = IntSize(tile, tile),
+                    alpha = 0.55f,
+                    blendMode = BlendMode.Overlay,
+                )
+                tx += tile
+            }
+            ty += tile
+        }
+    }
+}
+
+/**
+ * Speaker-grille holes with real depth: a lit lower rim where
+ * the plastic curves into the hole, a dark bore, and shadow
+ * inside the top of each hole (light from top-left).
+ */
 @Composable
 fun SpeakerGrille(
     modifier: Modifier = Modifier,
@@ -252,13 +321,39 @@ fun SpeakerGrille(
         for (row in 0 until rows) {
             for (col in 0 until cols) {
                 val skew = (rows - 1 - row) * stepX * 0.35f
+                val centre = Offset(
+                    col * stepX + stepX / 2f - skew,
+                    row * stepY + stepY / 2f,
+                )
+                val r = stepX * 0.20f
+                // Lit rim: light catches the lower-right lip.
                 drawCircle(
-                    color = DotSkin.Groove,
-                    radius = stepX * 0.16f,
-                    center = Offset(
-                        col * stepX + stepX / 2f - skew,
-                        row * stepY + stepY / 2f,
+                    color = Color.White.copy(alpha = 0.45f),
+                    radius = r,
+                    center = centre + Offset(r * 0.22f, r * 0.30f),
+                )
+                // The bore.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFF2E2E2E),
+                            Color(0xFF101010),
+                        ),
+                        center = centre + Offset(-r * 0.25f, -r * 0.25f),
+                        radius = r * 1.5f,
                     ),
+                    radius = r,
+                    center = centre,
+                )
+                // Shadow inside the top of the hole.
+                drawArc(
+                    color = Color.Black.copy(alpha = 0.55f),
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = centre - Offset(r * 0.82f, r * 0.82f),
+                    size = Size(r * 1.64f, r * 1.64f),
+                    style = Stroke(width = r * 0.34f),
                 )
             }
         }

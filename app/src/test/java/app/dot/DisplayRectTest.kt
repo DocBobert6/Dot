@@ -55,6 +55,39 @@ class DisplayRectTest {
     }
 
     @Test
+    fun defaultIsEdgeToEdgeFullWidth() {
+        // Phase 1.9: no side bezel — the default display area
+        // spans the full screen width, top below the cutout.
+        val p = DisplayRect.defaultPlacement(w, h, 0.05f)
+        val r = DisplayRect.rect(p, w, h)
+        assertEquals(0f, r[0], 0.5f)
+        assertEquals(w, r[2], 0.5f)
+        assertEquals(w, r[0] + r[2], 0.5f)
+    }
+
+    @Test
+    fun bezelBarSitsDirectlyBelowDisplayFullWidth() {
+        val p = DisplayRect.defaultPlacement(w, h, 0.05f)
+        val r = DisplayRect.rect(p, w, h)
+        val bar = DisplayRect.bezelBarRect(r, w, 100f)
+        assertEquals(0f, bar[0], 0.5f)
+        assertEquals(w, bar[2], 0.5f)
+        assertEquals(r[1] + r[3], bar[1], 0.5f)
+        assertEquals(100f, bar[3], 0.5f)
+    }
+
+    @Test
+    fun bezelBarFollowsMovedShrunkDisplay() {
+        val p = DisplayRect.clamp(DisplayPlacement(0.4f, 0.3f, 0.6f), w, h)
+        val r = DisplayRect.rect(p, w, h)
+        val bar = DisplayRect.bezelBarRect(r, w, 100f)
+        // Still full width, still directly under the rect.
+        assertEquals(0f, bar[0], 0.5f)
+        assertEquals(w, bar[2], 0.5f)
+        assertEquals(r[1] + r[3], bar[1], 0.5f)
+    }
+
+    @Test
     fun defaultRespectsCutoutInset() {
         val inset = 0.05f
         val p = DisplayRect.defaultPlacement(w, h, inset)

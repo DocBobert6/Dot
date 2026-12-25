@@ -91,6 +91,21 @@ object DisplayRect {
         return clamp(DisplayPlacement(0.5f, cy, width), screenW, screenH)
     }
 
+    /**
+     * The bottom bezel bar (Phase 1.9, Robert 2026-12-24): the
+     * ONLY bezel. A full-width black strip directly below the
+     * display rect, dividing the screen from the controls area,
+     * carrying the power lamp and the DOT wordmark. It follows
+     * the rect when the user moves/shrinks the display.
+     * Returns left, top, width, height in screen units.
+     */
+    fun bezelBarRect(
+        displayRect: FloatArray,
+        screenW: Float,
+        barHeight: Float,
+    ): FloatArray =
+        floatArrayOf(0f, displayRect[1] + displayRect[3], screenW, barHeight)
+
     /** Rect in screen units: left, top, width, height. */
     fun rect(
         p: DisplayPlacement,

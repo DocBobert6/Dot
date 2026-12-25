@@ -43,3 +43,10 @@ RCAS shader
 The RCAS (Robust Contrast Adaptive Sharpening) shader is ported
 from https://www.shadertoy.com/view/stXSWB, MIT License.
 The full MIT text is in app/src/main/assets/shaders/rcas.frag.
+
+Faceplate plastic texture
+-------------------------
+The molded-plastic grain texture (plastic_grain.png) is
+procedurally generated for Dot (tileable value-noise height
+field, baked normal shading). It is original work created for
+this app; no third-party texture assets are used.

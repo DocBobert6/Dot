@@ -32,7 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -397,46 +399,100 @@ private fun CrossCanvas(activeDirs: Int, modifier: Modifier = Modifier) {
         val s = size.minDimension
         val arm = s * 0.36f
         val r = s * 0.10f
-        val well = DotSkin.FaceplateShade
         val armRest = DotSkin.CharcoalDeep
         val armLit = DotSkin.SilverBright
-        fun armColor(bit: Int) = if (activeDirs and bit != 0) armLit else armRest
-        // The well behind the cross.
+        fun armBrush(bit: Int): Brush =
+            if (activeDirs and bit != 0) {
+                Brush.verticalGradient(
+                    listOf(Color.White, armLit, DotSkin.Silver),
+                )
+            } else {
+                // Molded charcoal plastic, light from top-left.
+                Brush.verticalGradient(
+                    listOf(Color(0xFF3A3A3A), armRest, Color(0xFF101010)),
+                )
+            }
+        val corner = androidx.compose.ui.geometry.CornerRadius(r * 2f, r * 2f)
+        // Ambient occlusion where the well meets the faceplate.
         drawRoundRect(
-            color = well,
+            color = Color.Black.copy(alpha = 0.18f),
+            topLeft = Offset(0f, s * 0.012f),
+            size = Size(s, s),
+            cornerRadius = corner,
+        )
+        // The molded well: recessed, shadowed at the top inner
+        // wall, catching light on the bottom inner wall.
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color(0xFFA8A8A8),
+                    DotSkin.FaceplateShade,
+                    Color(0xFFCFCFCF),
+                ),
+            ),
             topLeft = Offset.Zero,
             size = Size(s, s),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r * 2f, r * 2f),
+            cornerRadius = corner,
+        )
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.16f),
+            topLeft = Offset(s * 0.008f, s * 0.008f),
+            size = Size(s * 0.984f, s * 0.984f),
+            cornerRadius = corner,
+            style = Stroke(width = s * 0.016f),
+        )
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.35f),
+            topLeft = Offset(s * 0.008f, s * 0.020f),
+            size = Size(s * 0.984f, s * 0.984f),
+            cornerRadius = corner,
+            style = Stroke(width = s * 0.008f),
+        )
+        // Contact shadow of the cross on the well floor.
+        val shadow = Color.Black.copy(alpha = 0.28f)
+        drawRoundRect(
+            color = shadow,
+            topLeft = Offset((s - arm) / 2f, s * 0.014f),
+            size = Size(arm, s),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+        )
+        drawRoundRect(
+            color = shadow,
+            topLeft = Offset(0f, (s - arm) / 2f + s * 0.014f),
+            size = Size(s, arm),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
         )
         // Centre square.
         drawRoundRect(
-            color = armRest,
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFF3A3A3A), armRest, Color(0xFF101010)),
+            ),
             topLeft = Offset((s - arm) / 2f, (s - arm) / 2f),
             size = Size(arm, arm),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
         )
         // Up / down arms.
         drawRoundRect(
-            color = armColor(Bridge.Input.UP),
+            brush = armBrush(Bridge.Input.UP),
             topLeft = Offset((s - arm) / 2f, 0f),
             size = Size(arm, (s - arm) / 2f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
         )
         drawRoundRect(
-            color = armColor(Bridge.Input.DOWN),
+            brush = armBrush(Bridge.Input.DOWN),
             topLeft = Offset((s - arm) / 2f, (s + arm) / 2f),
             size = Size(arm, (s - arm) / 2f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
         )
         // Left / right arms.
         drawRoundRect(
-            color = armColor(Bridge.Input.LEFT),
+            brush = armBrush(Bridge.Input.LEFT),
             topLeft = Offset(0f, (s - arm) / 2f),
             size = Size((s - arm) / 2f, arm),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
         )
         drawRoundRect(
-            color = armColor(Bridge.Input.RIGHT),
+            brush = armBrush(Bridge.Input.RIGHT),
             topLeft = Offset((s + arm) / 2f, (s - arm) / 2f),
             size = Size((s - arm) / 2f, arm),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
@@ -480,6 +536,25 @@ private fun CrossCanvas(activeDirs: Int, modifier: Modifier = Modifier) {
             Offset(rightX - tri * 1.4f, cx - tri),
             Offset(rightX - tri * 1.4f, cx + tri),
         )
+        // Centre pivot dimple, molded into the cross.
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF0C0C0C), Color(0xFF2E2E2E)),
+                center = Offset(cx - s * 0.012f, cx - s * 0.012f),
+                radius = s * 0.055f,
+            ),
+            radius = s * 0.042f,
+            center = Offset(cx, cx),
+        )
+        drawArc(
+            color = Color.White.copy(alpha = 0.28f),
+            startAngle = 20f,
+            sweepAngle = 130f,
+            useCenter = false,
+            topLeft = Offset(cx - s * 0.042f, cx - s * 0.042f),
+            size = Size(s * 0.084f, s * 0.084f),
+            style = Stroke(width = s * 0.006f),
+        )
     }
 }
 
@@ -503,29 +578,11 @@ internal fun RoundControlButton(
     // circle (§4.1). The label is dark on silver, white on
     // charcoal.
     val silver = DotSkin.Silver
-    val fill = when {
-        pressed || active -> silver
-        utility -> Color(0xFF3A3A3A)
-        else -> DotSkin.ControlDark
-    }
+    val lit = pressed || active
     Box(
         modifier = Modifier
             .size(spec.sizeDp.dp)
             .alpha(alpha)
-            .clip(CircleShape)
-            .background(fill)
-            // A/B carry a thin silver ring; pressed is solid silver.
-            .then(
-                if (!utility && !pressed && !active) {
-                    Modifier.border(
-                        width = 1.5.dp,
-                        color = silver.copy(alpha = 0.7f),
-                        shape = CircleShape,
-                    )
-                } else {
-                    Modifier
-                },
-            )
             .holdButton(
                 enabled = enabled,
                 onDown = { pressed = true; onHold(true) },
@@ -533,6 +590,95 @@ internal fun RoundControlButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        // Molded hardware (Phase 1.9): a recessed circular well
+        // in the faceplate, the button cap sitting in it with
+        // contact shadow, light catching its top-left edge.
+        // Touch target unchanged — the well is visual only.
+        Canvas(Modifier.fillMaxSize()) {
+            val c = Offset(size.width / 2f, size.height / 2f)
+            val wellR = size.minDimension / 2f
+            val capR = wellR * if (lit) 0.90f else 0.92f
+            // Well floor, shadowed at the top inner wall.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFB4B4B4),
+                        Color(0xFF9E9E9E),
+                    ),
+                    center = c + Offset(0f, wellR * 0.25f),
+                    radius = wellR * 1.15f,
+                ),
+                radius = wellR,
+                center = c,
+            )
+            drawArc(
+                color = Color.Black.copy(alpha = 0.22f),
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = false,
+                topLeft = c - Offset(wellR * 0.97f, wellR * 0.97f),
+                size = Size(wellR * 1.94f, wellR * 1.94f),
+                style = Stroke(width = wellR * 0.06f),
+            )
+            drawArc(
+                color = Color.White.copy(alpha = 0.40f),
+                startAngle = 15f,
+                sweepAngle = 150f,
+                useCenter = false,
+                topLeft = c - Offset(wellR * 0.97f, wellR * 0.97f),
+                size = Size(wellR * 1.94f, wellR * 1.94f),
+                style = Stroke(width = wellR * 0.045f),
+            )
+            // Contact shadow under the cap.
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.30f),
+                radius = capR,
+                center = c + Offset(0f, wellR * 0.045f),
+            )
+            // The cap: matte molded plastic, one light top-left.
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = when {
+                        lit -> listOf(
+                            Color.White, silver, Color(0xFF9A9A9A),
+                        )
+                        utility -> listOf(
+                            Color(0xFF555555),
+                            Color(0xFF3A3A3A),
+                            Color(0xFF222222),
+                        )
+                        else -> listOf(
+                            Color(0xFF4A4A4A),
+                            DotSkin.ControlDark,
+                            Color(0xFF141414),
+                        )
+                    },
+                    center = c + Offset(-capR * 0.38f, -capR * 0.42f),
+                    radius = capR * 1.55f,
+                ),
+                radius = capR,
+                center = c,
+            )
+            // A/B silver ring, kept from the 1.8 skin.
+            if (!utility && !lit) {
+                drawCircle(
+                    color = silver.copy(alpha = 0.7f),
+                    radius = capR * 0.985f,
+                    center = c,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
+            // Soft edge highlight where the cap curves away.
+            drawArc(
+                color = Color.White.copy(alpha = if (lit) 0.5f else 0.30f),
+                startAngle = 160f,
+                sweepAngle = 150f,
+                useCenter = false,
+                topLeft = c - Offset(capR * 0.96f, capR * 0.96f),
+                size = Size(capR * 1.92f, capR * 1.92f),
+                style = Stroke(width = capR * 0.05f),
+            )
+        }
         Text(
             label,
             color = if (pressed || active) DotSkin.TextOnSilver else Color.White,
@@ -572,7 +718,28 @@ internal fun PillControlButton(
                     .alpha(alpha)
                     .clip(RoundedCornerShape(12.dp))
                     .background(
-                        if (pressed) DotSkin.Silver else DotSkin.ControlDark,
+                        if (pressed) {
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White,
+                                    DotSkin.Silver,
+                                    Color(0xFF9A9A9A),
+                                ),
+                            )
+                        } else {
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFF454545),
+                                    DotSkin.ControlDark,
+                                    Color(0xFF161616),
+                                ),
+                            )
+                        },
+                    )
+                    .border(
+                        1.dp,
+                        Color.Black.copy(alpha = 0.35f),
+                        RoundedCornerShape(12.dp),
                     )
                     .holdButton(
                         enabled = enabled,

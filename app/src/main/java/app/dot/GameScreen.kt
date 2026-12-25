@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +88,9 @@ import kotlinx.coroutines.delay
 // first, then Save / Load, then Exit. Save states: 4 manual slots
 // plus Auto (written on pause and on exit, never auto-loaded).
 // Copyright (c) 2026 Dot contributors. All rights reserved.
+
+/** Height of the bottom bezel bar (lamp + DOT), Phase 1.9. */
+private val BEZEL_BAR_HEIGHT = 36.dp
 
 @Composable
 fun GameScreen(
@@ -528,10 +532,10 @@ fun GameScreen(
     }
 
     BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DotSkin.Faceplate),
+        modifier = Modifier.fillMaxSize(),
     ) {
+        // Molded silver hardware faceplate behind everything.
+        HardwareFaceplateSurface(Modifier.fillMaxSize())
         val landscape = maxWidth > maxHeight
         // Display placement: user rect, else cutout-aware default
         // (below the camera cutout / status inset, never under it).
@@ -550,10 +554,11 @@ fun GameScreen(
             screenWPx, screenHPx,
         )
         val rectPx = DisplayRect.rect(placement, screenWPx, screenHPx)
-        // The dot-matrix bezel: charcoal frame around the game
-        // with a dot strip and the power-light status lamp along
-        // its bottom edge, on the silver faceplate.
-        Box(
+        // Edge to edge (Phase 1.9, Robert 2026-12-24): no frame
+        // around the game — the display area sits flush, full
+        // width by default, top below the camera cutout.
+        GameArea(
+            glView = glView,
             modifier = Modifier
                 .offset {
                     IntOffset(rectPx[0].roundToInt(), rectPx[1].roundToInt())
@@ -561,21 +566,23 @@ fun GameScreen(
                 .size(
                     with(density) { rectPx[2].toDp() },
                     with(density) { rectPx[3].toDp() },
-                )
-                .background(DotSkin.Charcoal)
-                .padding(10.dp),
-        ) {
-            GameArea(glView = glView, modifier = Modifier.fillMaxSize())
-        }
+                ),
+        )
+        // The ONLY bezel: a black bar directly below the display
+        // area, between the screen and the silver controls area,
+        // holding the power lamp and the DOT wordmark. Full
+        // width; follows the display rect when it is moved or
+        // shrunk in the Move display editor.
+        val barPx = DisplayRect.bezelBarRect(
+            rectPx, screenWPx, with(density) { BEZEL_BAR_HEIGHT.toPx() },
+        )
         Row(
             modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(
-                    start = with(density) { rectPx[0].toDp() } + 14.dp,
-                    top = with(density) {
-                        (rectPx[1] + rectPx[3]).toDp()
-                    } - 34.dp,
-                ),
+                .offset { IntOffset(0, barPx[1].roundToInt()) }
+                .fillMaxWidth()
+                .height(BEZEL_BAR_HEIGHT)
+                .background(DotSkin.Charcoal)
+                .padding(start = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PowerLight(rememberPowerLampState(gameRunning = true))
@@ -975,7 +982,7 @@ private fun DisplayEditor(
     onReset: () -> Unit,
 ) {
     var draft by remember {
-        mutableStateOf(initial ?: DisplayPlacement(0.5f, 0.25f, 1.0f))
+        mutableStateOf<DisplayPlacement?>(initial)
     }
     BoxWithConstraints(
         modifier = Modifier
@@ -985,7 +992,24 @@ private fun DisplayEditor(
         val density = LocalDensity.current
         val screenWPx = with(density) { maxWidth.toPx() }
         val screenHPx = with(density) { maxHeight.toPx() }
-        val clamped = DisplayRect.clamp(draft, screenWPx, screenHPx)
+        // No stored placement: open at the real default —
+        // edge to edge, top below the camera cutout.
+        val effectiveDraft = draft ?: DisplayRect.defaultPlacement(
+            screenWPx, screenHPx,
+            if (screenHPx > 0f) {
+                maxOf(
+                    WindowInsets.displayCutout.getTop(density),
+                    WindowInsets.statusBars.getTop(density),
+                ).toFloat() / screenHPx
+            } else {
+                0f
+            },
+        )
+        val clamped = DisplayRect.clamp(effectiveDraft, screenWPx, screenHPx)
+        // Fresh draft for the drag coroutine (stale-capture trap,
+        // the 1.8 D-pad lesson): pointerInput does not restart
+        // when captured values change.
+        val draftState = rememberUpdatedState(effectiveDraft)
         val rectPx = DisplayRect.rect(clamped, screenWPx, screenHPx)
         Box(
             modifier = Modifier
@@ -1000,11 +1024,12 @@ private fun DisplayEditor(
                 .border(2.dp, DotSkin.TextOnSilver)
                 .pointerInput(screenWPx, screenHPx) {
                     detectDragGestures { _, drag ->
+                        val cur = draftState.value
                         draft = DisplayRect.snapCentre(
                             DisplayRect.clamp(
-                                draft.copy(
-                                    cx = draft.cx + drag.x / screenWPx,
-                                    cy = draft.cy + drag.y / screenHPx,
+                                cur.copy(
+                                    cx = cur.cx + drag.x / screenWPx,
+                                    cy = cur.cy + drag.y / screenHPx,
                                 ),
                                 screenWPx, screenHPx,
                             ),
@@ -1015,6 +1040,26 @@ private fun DisplayEditor(
         ) {
             DotMatrixText(
                 "DOT", dotSize = 5.dp, color = DotSkin.SilverBright,
+            )
+        }
+        // Preview of the bottom bezel bar: full width, directly
+        // below the display rect, lamp + DOT.
+        val barPx = DisplayRect.bezelBarRect(
+            rectPx, screenWPx, with(density) { BEZEL_BAR_HEIGHT.toPx() },
+        )
+        Row(
+            modifier = Modifier
+                .offset { IntOffset(0, barPx[1].roundToInt()) }
+                .fillMaxWidth()
+                .height(BEZEL_BAR_HEIGHT)
+                .background(DotSkin.Charcoal)
+                .padding(start = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PowerLight(rememberPowerLampState(gameRunning = true))
+            Spacer(Modifier.width(8.dp))
+            DotMatrixText(
+                "DOT", dotSize = 2.dp, color = DotSkin.SilverBright,
             )
         }
         Column(
@@ -1032,7 +1077,7 @@ private fun DisplayEditor(
                 value = clamped.widthFraction,
                 onValueChange = { v ->
                     draft = DisplayRect.clamp(
-                        draft.copy(widthFraction = v),
+                        effectiveDraft.copy(widthFraction = v),
                         screenWPx, screenHPx,
                     )
                 },
