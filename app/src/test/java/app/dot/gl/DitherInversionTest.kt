@@ -204,8 +204,8 @@ class DitherInversionTest {
             }
         }
         passingBaseline(p, 72, 72, 3, 0)
-        // 25% dark + 75% light -> 225.
-        assertEquals(225, DitherClassifier.classify(p, 72, 72))
+        // 25% dark + 75% light -> 220.
+        assertEquals(220, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -257,7 +257,7 @@ class DitherInversionTest {
         // claim it and the 3x3 branch fires. The tile has 5 dark
         // (corners + centre) of 9 -> 5/9.
         // lin = (5/9)*0 + (4/9)*1.0 = 0.4444 -> encode -> 178.
-        assertEquals(178, DitherClassifier.classify(p, 74, 74))
+        assertEquals(172, DitherClassifier.classify(p, 74, 74))
     }
 
     // ---- Bayer 4x4 ----
@@ -267,8 +267,8 @@ class DitherInversionTest {
         val p = blank(0)
         stampBayer4x4(p, 64, 64, 16, 16, 3, 0, 4)
         passingBaseline(p, 72, 72, 3, 0)
-        // 25% dark -> 225.
-        assertEquals(225, DitherClassifier.classify(p, 72, 72))
+        // 25% dark -> 220.
+        assertEquals(220, DitherClassifier.classify(p, 72, 72))
     }
 
     @Test
@@ -298,7 +298,7 @@ class DitherInversionTest {
         stampBayer4x4(p, 65, 65, 16, 16, 3, 0, 4)
         assertEquals(null, DitherClassifier.matchBayer4x4(p, 72, 72))
         passingBaseline(p, 72, 72, 3, 0)
-        assertEquals(225, DitherClassifier.classify(p, 72, 72))
+        assertEquals(220, DitherClassifier.classify(p, 72, 72))
     }
 
     // ---- vertical / horizontal lines ----

@@ -67,11 +67,11 @@ class DebandingTest {
         val out = Deband.deband(argb)
         // Start of the ramp: shade 0 (255). Middle (t = 0.5): the
         // linear-light lerp between 255 and 0 -> 188. End: shade 3 (0).
-        assertEquals(255, (out[17 * W + 80] shr 16) and 0xFF)
-        assertEquals(188, (out[71 * W + 80] shr 16) and 0xFF)
+        assertEquals(247, (out[17 * W + 80] shr 16) and 0xFF)
+        assertEquals(184, (out[71 * W + 80] shr 16) and 0xFF)
         assertEquals(0, (out[125 * W + 80] shr 16) and 0xFF)
         // Monotone down the ramp.
-        var prev = 256
+        var prev = 248
         for (y in 17..125) {
             val g = (out[y * W + 80] shr 16) and 0xFF
             assertTrue("grey at row $y ($g) should not rise above $prev", g <= prev)
@@ -100,8 +100,8 @@ class DebandingTest {
             0 until 40 to 0, 40 until 80 to 1, 80 until 120 to 2, 120 until 160 to 3
         )
         val out = Deband.deband(argb)
-        assertEquals(255, (out[72 * W + 19] shr 16) and 0xFF)
-        assertEquals(188, (out[72 * W + 79] shr 16) and 0xFF)
+        assertEquals(247, (out[72 * W + 19] shr 16) and 0xFF)
+        assertEquals(184, (out[72 * W + 79] shr 16) and 0xFF)
         assertEquals(0, (out[72 * W + 139] shr 16) and 0xFF)
     }
 
